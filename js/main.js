@@ -171,6 +171,10 @@ try { cart = JSON.parse(localStorage.getItem('glm_cart') || '[]'); } catch(_) {}
 function saveCart() {
   try { localStorage.setItem('glm_cart', JSON.stringify(cart)); } catch(_) {}
 }
+// Textos do cadastro entram na página como texto, nunca como HTML
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const extra = (v, base) => { const d = v - (base || 0); return d ? ` (${d > 0 ? '+' : '−'}${fmtBRL(Math.abs(d))})` : ''; };
+
 function cartTotal() { return cart.reduce((s, i) => s + i.price * i.qty, 0); }
 function cartCount() { return cart.reduce((s, i) => s + i.qty, 0); }
 
@@ -212,7 +216,7 @@ function updateCartFab() {
 function showCartToast(name) {
   const t = document.createElement('div');
   t.className = 'cart-toast';
-  t.innerHTML = `<span>🛒</span> <b>${name}</b> adicionado ao carrinho`;
+  t.innerHTML = `<span>🛒</span> <b>${esc(name)}</b> adicionado ao carrinho`;
   document.body.appendChild(t);
   setTimeout(() => t.classList.add('show'), 10);
   setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2200);
@@ -242,13 +246,13 @@ function renderCart() {
     const el = document.createElement('div');
     el.className = 'cart-item';
     const img = item.imageUrl
-      ? `<img src="${item.imageUrl}" alt="${item.name}">`
-      : item.emoji;
+      ? `<img src="${esc(item.imageUrl)}" alt="${esc(item.name)}">`
+      : esc(item.emoji);
     el.innerHTML = `
       <div class="cart-item-img">${img}</div>
       <div class="cart-item-info">
-        <div class="cart-item-name">${item.name}</div>
-        ${item.variant ? `<div class="cart-item-variant">${item.variant}</div>` : ''}
+        <div class="cart-item-name">${esc(item.name)}</div>
+        ${item.variant ? `<div class="cart-item-variant">${esc(item.variant)}</div>` : ''}
         <div class="cart-item-price">${fmtBRL(item.price)}</div>
         <div class="cart-item-qty">
           <button class="cart-qty-btn" data-key="${item.key}" data-d="-1">−</button>
@@ -289,7 +293,7 @@ function openCheckout() {
     summaryEl.innerHTML = cart.map(item => `
       <div class="co-item-row">
         <span class="co-item-qty">${item.qty}x</span>
-        <span class="co-item-name">${item.name}${item.variant ? ` · ${item.variant}` : ''}</span>
+        <span class="co-item-name">${esc(item.name)}${item.variant ? ` · ${esc(item.variant)}` : ''}</span>
         <span class="co-item-price">${fmtBRL(item.price * item.qty)}</span>
       </div>`).join('');
   }
@@ -356,13 +360,13 @@ function openVariantModal(prod) {
   Object.entries(byType).forEach(([type, variants]) => {
     const group = document.createElement('div');
     group.className = 'variant-group';
-    group.innerHTML = `<span class="variant-group-label">${type.toUpperCase()}</span>`;
+    group.innerHTML = `<span class="variant-group-label">${esc(type.toUpperCase())}</span>`;
     const pills = document.createElement('div');
     pills.className = 'variant-pills';
     variants.forEach(v => {
       const btn = document.createElement('button');
       btn.className = 'variant-pill'; btn.type = 'button';
-      btn.textContent = v.label + (v.price ? ` (+${fmtBRL(v.price - (prod.price || 0))})` : '');
+      btn.textContent = v.label + (v.price ? extra(v.price, prod.price) : '');
       btn.addEventListener('click', () => {
         pills.querySelectorAll('.variant-pill').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
@@ -447,22 +451,13 @@ async function pdStart3d(modelUrl) {
   viewer.classList.add('active');
   _pd3dActive = true;
 
-  if (_pd3dRenderer) {
-    function loop3d() {
-      if (!_pd3dActive) return;
-      if (_pd3dMesh) { _pd3dMesh.rotation.x += 0.012; _pd3dMesh.rotation.y += 0.018; }
-      _pd3dRenderer.render(_pd3dScene, _pd3dCamera);
-      _pd3dRaf = requestAnimationFrame(loop3d);
-    }
-    loop3d(); return;
-  }
-
   let THREE;
   try { THREE = await import('three'); } catch(e) {
     viewer.classList.remove('active'); mainZone.style.display = ''; return;
   }
 
-  _pd3dRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  if (_pd3dRaf) cancelAnimationFrame(_pd3dRaf);
+  _pd3dRenderer ||= new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   _pd3dRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   _pd3dRenderer.setClearColor(0x000000, 0);
   const w = viewer.clientWidth || 400;
@@ -561,7 +556,7 @@ function openProductDetail(prod) {
       _pdImgs.forEach((url, i) => {
         const t = document.createElement('div');
         t.className = 'pd-thumb' + (i === 0 ? ' active' : '');
-        t.innerHTML = `<img src="${url}" alt="foto ${i+1}" loading="lazy">`;
+        t.innerHTML = `<img src="${esc(url)}" alt="foto ${i+1}" loading="lazy">`;
         t.addEventListener('click', () => pdSetImage(i));
         thumbsEl.appendChild(t);
       });
@@ -591,13 +586,13 @@ function openProductDetail(prod) {
       Object.entries(byType).forEach(([type, variants]) => {
         const group = document.createElement('div');
         group.className = 'pd-variant-group';
-        group.innerHTML = `<div class="pd-variant-group-label">${type.toUpperCase()}</div>`;
+        group.innerHTML = `<div class="pd-variant-group-label">${esc(type.toUpperCase())}</div>`;
         const pills = document.createElement('div');
         pills.className = 'pd-variant-pills';
         variants.forEach(v => {
           const btn = document.createElement('button');
           btn.className = 'pd-variant-pill'; btn.type = 'button';
-          btn.textContent = v.label + (v.price ? ` (+${fmtBRL(v.price - (prod.price || 0))})` : '');
+          btn.textContent = v.label + (v.price ? extra(v.price, prod.price) : '');
           btn.addEventListener('click', () => {
             pills.querySelectorAll('.pd-variant-pill').forEach(b => b.classList.remove('active'));
             btn.classList.add('active'); pdSelected[type] = v;
@@ -1125,9 +1120,9 @@ function makeCard(prod, idx) {
   card.style.animationDelay = (idx * 55) + 'ms';
 
   const img   = prod.imageUrl
-    ? `<img src="${prod.imageUrl}" alt="${prod.name}" loading="lazy">`
-    : `<span class="emoji-fallback">${prod.emoji || '📦'}</span>`;
-  const badge = prod.badge ? `<span class="${T.badge}">${prod.badge}</span>` : '';
+    ? `<img src="${esc(prod.imageUrl)}" alt="${esc(prod.name)}" loading="lazy">`
+    : `<span class="emoji-fallback">${esc(prod.emoji || '📦')}</span>`;
+  const badge = prod.badge ? `<span class="${T.badge}">${esc(prod.badge)}</span>` : '';
   const badge3d = prod.model3dUrl
     ? `<span class="card-badge-3d">⬡ 3D</span>`
     : '';
@@ -1142,9 +1137,9 @@ function makeCard(prod, idx) {
   card.innerHTML = `
     <div class="${T.ci}">${img}${badge}${badge3d}${favBtn}</div>
     <div class="card-info">
-      <div class="${T.name}">${prod.name}</div>
+      <div class="${T.name}">${esc(prod.name)}</div>
       <div class="${T.price}">${fmtBRL(prod.price ?? 0)}</div>
-      ${prod.description ? `<div class="card-desc">${prod.description}</div>` : ''}
+      ${prod.description ? `<div class="card-desc">${esc(prod.description)}</div>` : ''}
     </div>
     <button type="button" class="card-add-btn">${btnLabel}</button>`;
 
@@ -1224,17 +1219,6 @@ function renderGrid(products) {
 /* ══════════════════════════════════════════════════════════
    FIRESTORE
    ══════════════════════════════════════════════════════════ */
-const DEMO = [
-  { id:'1', name:'Quadro Minimalista', price:189, badge:'NOVO', emoji:'🖼️', description:'Arte exclusiva para sua sala',     category:'decor'    },
-  { id:'2', name:'Vaso Orgânico',      price:97,  badge:'TOP',  emoji:'🏺', description:'Cerâmica artesanal brasileira',    category:'decor'    },
-  { id:'3', name:'Luminária Arc',      price:345,               emoji:'💡', description:'Design escandinavo contemporâneo', category:'decor'    },
-  { id:'4', name:'Tapete Bouclé',      price:278,               emoji:'🪨', description:'Textura tátil única, 160×230cm',   category:'decor'    },
-  { id:'5', name:'Modelo 3D #01',      price:220, badge:'3D',   emoji:'💎', description:'Asset digital high-poly',          category:'creative' },
-  { id:'6', name:'Render Pack',        price:499, badge:'PRO',  emoji:'🎮', description:'10 cenas prontas para usar',       category:'creative' },
-  { id:'7', name:'Scene Kit Vol.1',    price:180, badge:'NEW',  emoji:'🌐', description:'5 ambientes prontos para render',  category:'creative' },
-  { id:'8', name:'Shader Pack',        price:89,                emoji:'✨', description:'20 materiais PBR otimizados',      category:'creative' },
-];
-
 let db = null;
 let unsub = null;
 let fallbackTimer = null;
@@ -1249,8 +1233,19 @@ async function initFirebase() {
     const app = initializeApp(FIREBASE_CONFIG);
     db = getFirestore(app);
   } catch (e) {
-    console.warn('Firebase não inicializado — usando dados demo:', e.message);
+    console.warn('Firebase não inicializado:', e.message);
     db = null;
+  }
+}
+
+function mostrarErro() {
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty-state');
+  if (grid) grid.style.display = 'none';
+  if (empty) {
+    empty.style.display = 'block';
+    const p = empty.querySelector('p');
+    if (p) p.textContent = '⚠️ Não foi possível carregar o catálogo. Atualize a página em instantes.';
   }
 }
 
@@ -1259,33 +1254,31 @@ async function subscribeFirestore() {
   clearTimeout(fallbackTimer);
 
   const loading = document.getElementById('loading-state');
-  const grid    = document.getElementById('grid');
   const empty   = document.getElementById('empty-state');
   if (loading) loading.style.display = 'none';
   if (empty)   empty.style.display   = 'none';
 
   // mostra skeletons enquanto carrega
-  showSkeletons(6);
-
-  if (!db) { setTimeout(() => renderGrid(DEMO), 300); return; }
+  if (window.__lastProducts === undefined) showSkeletons(6);
+  if (!db) return; // ainda iniciando; o boot chama de novo
 
   try {
     const { collection, onSnapshot, query, orderBy } = await import('firebase/firestore');
-    fallbackTimer = setTimeout(() => { console.warn('Firestore timeout'); renderGrid(DEMO); }, 5000);
+    if (unsub) { unsub(); unsub = null; }
+    fallbackTimer = setTimeout(mostrarErro, 10000);
     const ref = query(collection(db, 'products'), orderBy('createdAt', 'desc'));
     unsub = onSnapshot(ref, snap => {
       clearTimeout(fallbackTimer);
-      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderGrid(all.length ? all : DEMO);
+      renderGrid(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     }, err => {
       clearTimeout(fallbackTimer);
       console.warn('Firestore erro:', err.message);
-      renderGrid(DEMO);
+      mostrarErro();
     });
   } catch (e) {
     clearTimeout(fallbackTimer);
     console.warn('Firestore falhou:', e.message);
-    renderGrid(DEMO);
+    mostrarErro();
   }
 }
 
@@ -1324,4 +1317,4 @@ initThreePreview();
 initSearch();
 renderCart();
 updateCartFab();
-initFirebase().then(() => subscribeFirestore());
+initFirebase().then(() => db ? subscribeFirestore() : mostrarErro());
