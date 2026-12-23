@@ -1749,3 +1749,18 @@ html, body {
   border: .5px solid rgba(201,166,255,.3);
   pointer-events: none;
 }
+
+/* ── Busca, favoritos, carregando ── */
+.catalog-search { display:block; width:100%; max-width:420px; margin:0 auto 24px; padding:12px 18px; border-radius:999px; border:1px solid var(--accent-b); background:rgba(255,255,255,.04); color:inherit; font:inherit; font-size:14px; outline:none; }
+.catalog-search:focus { border-color:var(--accent); }
+.card-fav-btn { position:absolute; top:8px; left:8px; z-index:2; width:32px; height:32px; border:0; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; font-size:17px; cursor:pointer; }
+.fav-active { color:#ff6b81 !important; }
+.fav-pop { transform:scale(1.25); }
+.pd-header-actions { display:flex; gap:8px; align-items:center; }
+.pd-icon-btn { width:32px; height:32px; border:0; border-radius:50%; background:rgba(255,255,255,.08); color:#fff; font-size:16px; cursor:pointer; }
+.card-skeleton { border-radius:14px; padding:12px; background:rgba(255,255,255,.03); }
+.skel-img, .skel-line { border-radius:8px; background:rgba(255,255,255,.07); animation:skel 1.2s ease-in-out infinite alternate; }
+.skel-img { aspect-ratio:1; }
+.skel-line { height:12px; margin-top:10px; }
+.skel-price { width:40%; }
+@keyframes skel { from { opacity:.4; } to { opacity:1; } }

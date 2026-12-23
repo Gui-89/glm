@@ -34,7 +34,6 @@
       muted
       loop
       playsinline
-      poster="assets/hero-poster.jpg"
     >
       <source src="assets/video2-hero.mp4" type="video/mp4"/>
     </video>
@@ -65,6 +64,8 @@
       <div class="dline dline-decor" id="dl2"></div>
     </div>
 
+    <input type="search" id="catalog-search" class="catalog-search" placeholder="🔍 Buscar produto..." aria-label="Buscar produto"/>
+
     <div id="loading-state" class="loading-state" style="display:none">
       <div class="spinner"></div>
       <p>Carregando catálogo…</p>
@@ -72,14 +73,13 @@
 
     <div id="empty-state" class="empty-state" style="display:none">
       <p>🗂️ Nenhum produto cadastrado ainda.</p>
-      <a href="admin/index.html" class="btn-admin-link">Ir para o Painel Admin →</a>
     </div>
 
     <div class="grid" id="grid" style="display:none"></div>
   </section>
 
   <footer class="footer">
-    <span>GLM Universe © 2025</span>
+    <span>GLM Universe © 2026</span>
     <a href="admin/index.html" class="footer-admin-link">⚙ Admin</a>
   </footer>
 </div>
@@ -130,7 +130,11 @@
 
     <div class="pd-header">
       <span class="pd-header-title">DETALHE DO PRODUTO</span>
-      <button class="pd-close" id="pd-close">✕</button>
+      <div class="pd-header-actions">
+        <button class="pd-icon-btn" id="pd-fav-btn" type="button" title="Favoritar">♡</button>
+        <button class="pd-icon-btn" id="pd-share-btn" type="button" title="Compartilhar no WhatsApp">↗</button>
+        <button class="pd-close" id="pd-close">✕</button>
+      </div>
     </div>
 
     <!-- Galeria de fotos -->
